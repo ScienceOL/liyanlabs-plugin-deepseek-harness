@@ -202,18 +202,18 @@ func (client *Client) resetEventsReadyLocked() {
 	}
 }
 
-func (client *Client) clearPendingApprovals() []PendingInteraction {
+func (client *Client) clearPendingApprovals(emitResolved bool) {
 	client.pendingMu.Lock()
 	defer client.pendingMu.Unlock()
 	if len(client.pending) == 0 {
-		return nil
+		return
 	}
-	cleared := make([]PendingInteraction, 0, len(client.pending))
-	for _, item := range client.pending {
-		cleared = append(cleared, item)
+	if emitResolved {
+		for _, item := range client.pending {
+			client.recordApprovalResolved(item.ThreadID, item.ApprovalID)
+		}
 	}
 	client.pending = map[string]PendingInteraction{}
-	return cleared
 }
 
 func (client *Client) readMuxLoop(conn *websocket.Conn) {
@@ -270,11 +270,8 @@ func (client *Client) handleMuxDisconnect(disconnected *websocket.Conn, cause er
 	}
 	client.muxMu.Unlock()
 
-	stalePending := client.clearPendingApprovals()
+	client.clearPendingApprovals(true)
 	_ = disconnected.Close()
-	for _, item := range stalePending {
-		client.recordApprovalResolved(item.ThreadID, item.ApprovalID)
-	}
 	for _, stream := range activeStreams {
 		stream.closeWithError(cause)
 	}
@@ -514,9 +511,9 @@ func (client *Client) handleEventsItem(raw json.RawMessage) {
 			return
 		}
 		client.pendingMu.Lock()
+		client.recordApprovalRequested(interaction)
 		client.pending[interaction.ApprovalID] = interaction
 		client.pendingMu.Unlock()
-		client.recordApprovalRequested(interaction)
 	case "cancel":
 		if doc.EventID == "" {
 			return
@@ -524,12 +521,10 @@ func (client *Client) handleEventsItem(raw json.RawMessage) {
 		client.pendingMu.Lock()
 		removed, exists := client.pending[doc.EventID]
 		if exists {
+			client.recordApprovalResolved(removed.ThreadID, removed.ApprovalID)
 			delete(client.pending, doc.EventID)
 		}
 		client.pendingMu.Unlock()
-		if exists {
-			client.recordApprovalResolved(removed.ThreadID, removed.ApprovalID)
-		}
 	}
 }
 
@@ -730,8 +725,11 @@ func (client *Client) RespondApproval(
 		return err
 	}
 	client.pendingMu.Lock()
-	delete(client.pending, approvalID)
+	removed, exists := client.pending[approvalID]
+	if exists {
+		client.recordApprovalResolved(removed.ThreadID, approvalID)
+		delete(client.pending, approvalID)
+	}
 	client.pendingMu.Unlock()
-	client.recordApprovalResolved(pendingItem.ThreadID, approvalID)
 	return nil
 }

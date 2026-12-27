@@ -123,7 +123,7 @@ func (client *Client) Close() error {
 	client.streams = map[string]*muxStream{}
 	client.muxMu.Unlock()
 
-	client.clearPendingApprovals()
+	client.clearPendingApprovals(false)
 	client.lifeCancel()
 	if conn != nil {
 		_ = conn.Close()

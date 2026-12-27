@@ -834,11 +834,12 @@ func (client *Client) CurrentCursor(sessionID string) int64 {
 }
 
 func (client *Client) Poll(sessionID string, afterCursor int64) FollowSnapshot {
+	approvals := client.PendingApprovalsForSession(sessionID)
+
 	client.followMu.Lock()
 	follow := client.follows[sessionID]
 	client.followMu.Unlock()
 
-	approvals := client.PendingApprovalsForSession(sessionID)
 	if follow == nil {
 		return FollowSnapshot{
 			ThreadID:         sessionID,

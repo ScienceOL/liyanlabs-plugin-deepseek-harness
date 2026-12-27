@@ -153,7 +153,7 @@ func TestServerMCPProtocolToolsListAndDispatch(tester *testing.T) {
 			} `json:"serverInfo"`
 		} `json:"result"`
 	}
-	if err := json.Unmarshal([]byte(responsesByID["liyanlabs.initialize"]), &initResp); err != nil || initResp.Result.ServerInfo.Name != "liyanlabs-deepseek-harness" || initResp.Result.ServerInfo.Version != "1.0.0" {
+	if err := json.Unmarshal([]byte(responsesByID["liyanlabs.initialize"]), &initResp); err != nil || initResp.Result.ServerInfo.Name != "liyanlabs-deepseek-harness" || initResp.Result.ServerInfo.Version != "1.0.1" {
 		tester.Fatalf("unexpected initialize response: %s", responsesByID["liyanlabs.initialize"])
 	}
 

@@ -686,10 +686,15 @@ func TestClientV2ConnectAuthFallbackAndReconnectReauth(tester *testing.T) {
 	if err := client.ConnectMux(ctx); err != nil {
 		tester.Fatalf("connect mux failed: %v", err)
 	}
-	if _, err := client.WaitEventsReady(ctx); err != nil {
-		tester.Fatalf("wait events ready failed: %v", err)
+	firstClientID, err := client.WaitEventsReady(ctx)
+	if err != nil || firstClientID == "" {
+		tester.Fatalf("wait events ready failed: id=%q err=%v", firstClientID, err)
 	}
 
+	mock.mu.Lock()
+	prevEventsSeq := mock.eventsClientSeq
+	prevEventsSID := mock.eventsStreamID
+	mock.mu.Unlock()
 	firstConn := mock.latestConn()
 	if firstConn == nil {
 		tester.Fatalf("expected active websocket connection")
@@ -701,8 +706,10 @@ func TestClientV2ConnectAuthFallbackAndReconnectReauth(tester *testing.T) {
 		mock.mu.Lock()
 		hits := mock.connectAuthHits
 		connCount := len(mock.wsConns)
+		eventsSeq := mock.eventsClientSeq
+		eventsSID := mock.eventsStreamID
 		mock.mu.Unlock()
-		if hits >= 2 && connCount >= 2 {
+		if hits >= 2 && connCount >= 2 && eventsSeq > prevEventsSeq && eventsSID != "" && eventsSID != prevEventsSID {
 			break
 		}
 		time.Sleep(30 * time.Millisecond)
@@ -712,17 +719,21 @@ func TestClientV2ConnectAuthFallbackAndReconnectReauth(tester *testing.T) {
 	hits := mock.connectAuthHits
 	connCount := len(mock.wsConns)
 	originViolated := mock.originViolated
+	eventsSeq := mock.eventsClientSeq
+	eventsSID := mock.eventsStreamID
 	mock.mu.Unlock()
 	if originViolated {
 		tester.Fatalf("client sent forbidden Origin header during v2 auth/reconnect")
 	}
-	if hits < 2 || connCount < 2 {
-		tester.Fatalf("expected v2 re-authentication and reconnect, got connectAuthHits=%d wsConns=%d", hits, connCount)
+	if hits < 2 || connCount < 2 || eventsSeq <= prevEventsSeq || eventsSID == "" || eventsSID == prevEventsSID {
+		tester.Fatalf("expected v2 re-authentication, reconnect, and fresh $events stream, got connectAuthHits=%d wsConns=%d eventsSeq=%d eventsSID=%q", hits, connCount, eventsSeq, eventsSID)
 	}
 
-	mock.mu.Lock()
-	eventsSID := mock.eventsStreamID
-	mock.mu.Unlock()
+	nextClientID, err := client.WaitEventsReady(ctx)
+	if err != nil || nextClientID == "" || nextClientID == firstClientID {
+		tester.Fatalf("expected new $events clientId after reconnect, got prev=%q next=%q err=%v", firstClientID, nextClientID, err)
+	}
+
 	mock.sendWSFrame(mock.latestConn(), map[string]any{
 		"type":     "item",
 		"streamId": eventsSID,
