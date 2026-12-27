@@ -46,7 +46,7 @@ type AccountClientMetadata struct {
 func DefaultClientMetadata() AccountClientMetadata {
 	_, offset := time.Now().Zone()
 	return AccountClientMetadata{
-		Version:               "1.0.1",
+		Version:               "1.0.2",
 		Locale:                "en",
 		TimezoneOffsetSeconds: offset,
 	}

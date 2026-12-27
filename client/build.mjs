@@ -1,3 +1,6 @@
+import { transformAsync } from "@babel/core";
+import transformBlockScoping from "@babel/plugin-transform-block-scoping";
+import transformClasses from "@babel/plugin-transform-classes";
 import { createHash } from "node:crypto";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -83,7 +86,7 @@ export async function buildClientModules({
       write: false,
       format: "cjs",
       platform: "browser",
-      target: "es2022",
+      target: platform === "native" ? "es2015" : "es2022",
       jsx: "automatic",
       external: allExternals,
       minify: true,
@@ -105,7 +108,30 @@ export async function buildClientModules({
       throw new Error(`DeepSeek Harness ${platform} build emitted unexpected file count`);
     }
 
-    const source = `register({id:"${moduleId}",factory(require){const module={exports:{}};const exports=module.exports;${result.outputFiles[0].text}\nreturn module.exports;}});\n`;
+    let code = result.outputFiles[0].text;
+    if (platform === "native") {
+      const transformed = await transformAsync(code, {
+        babelrc: false,
+        configFile: false,
+        plugins: [transformClasses, transformBlockScoping],
+        compact: true,
+        comments: false,
+      });
+      if (!transformed?.code) {
+        throw new Error(
+          "DeepSeek Harness native Babel transform emitted empty code",
+        );
+      }
+      const minified = await esbuild.transform(transformed.code, {
+        format: "cjs",
+        minifyIdentifiers: true,
+        minifyWhitespace: true,
+        minifySyntax: false,
+      });
+      code = minified.code;
+    }
+
+    const source = `register({id:"${moduleId}",factory(require){const module={exports:{}};const exports=module.exports;${code}\nreturn module.exports;}});\n`;
     const bytes = Buffer.from(source, "utf8");
     if (bytes.length >= maxBundleBytes) {
       throw new Error(
