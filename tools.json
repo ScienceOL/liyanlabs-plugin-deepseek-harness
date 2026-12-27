@@ -1,0 +1,292 @@
+{
+  "schema": "liyanlabs.plugin-tools/1",
+  "tools": [
+    {
+      "name": "deepseek_harness.overview",
+      "description": "Inspect local DeepSeek Harness CLI availability and discover local $DSH_HOME directories, profiles, and running WSL homes.",
+      "readOnly": true,
+      "destructive": false,
+      "idempotent": true,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    {
+      "name": "deepseek_harness.account.status",
+      "description": "Read DeepSeek account sign-in state, profile, wallet balances, local credential presence, and 14-day disjoint token usage stats for a DeepSeek Harness home.",
+      "readOnly": true,
+      "destructive": false,
+      "idempotent": true,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "homeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "refresh": { "type": "boolean" }
+        }
+      }
+    },
+    {
+      "name": "deepseek_harness.threads.list",
+      "description": "List persisted local DeepSeek Harness sessions from a home with cursor pagination, workspace filtering, archive toggle, and search.",
+      "readOnly": true,
+      "destructive": false,
+      "idempotent": true,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "homeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "cursor": { "type": "string", "maxLength": 512 },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100 },
+          "cwd": { "type": "string", "maxLength": 1024 },
+          "archived": { "type": "boolean" },
+          "search": { "type": "string", "maxLength": 256 }
+        }
+      }
+    },
+    {
+      "name": "deepseek_harness.thread.read",
+      "description": "Read paginated turns, messages, reasoning traces, tool calls and results, active turn state, permission preset, writer-held state, and pending interactions for a DeepSeek Harness session.",
+      "readOnly": true,
+      "destructive": false,
+      "idempotent": true,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["threadId"],
+        "properties": {
+          "homeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "threadId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "turnOffset": { "type": "integer", "minimum": 0 },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100 }
+        }
+      }
+    },
+    {
+      "name": "deepseek_harness.turn.poll",
+      "description": "Poll incremental streaming events and pending approval or user-question requests for an active or recently completed DeepSeek Harness turn.",
+      "readOnly": true,
+      "destructive": false,
+      "idempotent": true,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["threadId"],
+        "properties": {
+          "homeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "threadId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "afterCursor": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    {
+      "name": "deepseek_harness.models.list",
+      "description": "List available model providers, models, supported reasoning efforts, and permission presets for a DeepSeek Harness home.",
+      "readOnly": true,
+      "destructive": false,
+      "idempotent": true,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "homeId": { "type": "string", "minLength": 1, "maxLength": 128 }
+        }
+      }
+    },
+    {
+      "name": "deepseek_harness.auth.login_status",
+      "description": "Inspect the status of an asynchronous DeepSeek account browser sign-in flow.",
+      "readOnly": true,
+      "destructive": false,
+      "idempotent": true,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "homeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "loginId": { "type": "string", "minLength": 1, "maxLength": 128 }
+        }
+      }
+    },
+    {
+      "name": "deepseek_harness.task.status",
+      "description": "Read a concise status summary for a DeepSeek Harness session or turn.",
+      "readOnly": true,
+      "destructive": false,
+      "idempotent": true,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["threadId"],
+        "properties": {
+          "homeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "threadId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "turnId": { "type": "string", "minLength": 1, "maxLength": 128 }
+        }
+      }
+    },
+    {
+      "name": "deepseek_harness.thread.start",
+      "description": "Create a new DeepSeek Harness session and asynchronously run its first turn.",
+      "readOnly": false,
+      "destructive": false,
+      "idempotent": false,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["prompt"],
+        "properties": {
+          "homeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "cwd": { "type": "string", "minLength": 1, "maxLength": 1024 },
+          "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "prompt": { "type": "string", "minLength": 1, "maxLength": 65536 },
+          "provider": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "model": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "effort": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "permissionPreset": { "type": "string", "minLength": 1, "maxLength": 128 }
+        }
+      }
+    },
+    {
+      "name": "deepseek_harness.turn.send",
+      "description": "Queue a new prompt turn on an existing DeepSeek Harness session.",
+      "readOnly": false,
+      "destructive": false,
+      "idempotent": false,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["threadId", "prompt"],
+        "properties": {
+          "homeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "threadId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "prompt": { "type": "string", "minLength": 1, "maxLength": 65536 },
+          "provider": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "model": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "effort": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "permissionPreset": { "type": "string", "minLength": 1, "maxLength": 128 }
+        }
+      }
+    },
+    {
+      "name": "deepseek_harness.turn.steer",
+      "description": "Inject steering input into an active DeepSeek Harness turn.",
+      "readOnly": false,
+      "destructive": false,
+      "idempotent": false,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["threadId", "prompt"],
+        "properties": {
+          "homeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "threadId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "turnId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "prompt": { "type": "string", "minLength": 1, "maxLength": 65536 }
+        }
+      }
+    },
+    {
+      "name": "deepseek_harness.turn.cancel",
+      "description": "Cancel an active DeepSeek Harness turn.",
+      "readOnly": false,
+      "destructive": false,
+      "idempotent": true,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["threadId"],
+        "properties": {
+          "homeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "threadId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "turnId": { "type": "string", "minLength": 1, "maxLength": 128 }
+        }
+      }
+    },
+    {
+      "name": "deepseek_harness.approval.respond",
+      "description": "Respond to a pending approval request or structured user-question prompt on a DeepSeek Harness session.",
+      "readOnly": false,
+      "destructive": false,
+      "idempotent": false,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["threadId", "approvalId", "decision"],
+        "properties": {
+          "homeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "threadId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "approvalId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "decision": { "type": "string", "enum": ["allowed-once", "rejected", "cancelled", "submit"] },
+          "answers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+                "selected": {
+                  "type": "array",
+                  "items": { "type": "string", "maxLength": 1024 }
+                },
+                "custom": { "type": "string", "maxLength": 8192 }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "deepseek_harness.thread.manage",
+      "description": "Rename, fork, archive, unarchive, pin, or unpin an existing DeepSeek Harness session.",
+      "readOnly": false,
+      "destructive": false,
+      "idempotent": false,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["threadId", "action"],
+        "properties": {
+          "homeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "threadId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "action": { "type": "string", "enum": ["rename", "fork", "archive", "unarchive", "pin", "unpin"] },
+          "title": { "type": "string", "minLength": 1, "maxLength": 256 }
+        }
+      }
+    },
+    {
+      "name": "deepseek_harness.auth.login_start",
+      "description": "Start a DeepSeek account browser sign-in flow for a DeepSeek Harness home.",
+      "readOnly": false,
+      "destructive": false,
+      "idempotent": false,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "homeId": { "type": "string", "minLength": 1, "maxLength": 128 }
+        }
+      }
+    },
+    {
+      "name": "deepseek_harness.auth.login_cancel",
+      "description": "Cancel an in-flight DeepSeek account sign-in flow.",
+      "readOnly": false,
+      "destructive": false,
+      "idempotent": true,
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["loginId"],
+        "properties": {
+          "homeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "loginId": { "type": "string", "minLength": 1, "maxLength": 128 }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "com.liyanlabs.deepseek-harness",
+  "version": "1.0.0",
+  "description": "DeepSeek Harness workbench for local conversation history, interactive task execution, approvals, permission presets, and DeepSeek account & token usage tracking.",
+  "author": {
+    "name": "LiyanLabs"
+  },
+  "extensions": {
+    "com.liyanlabs": {
+      "schema": "https://liyanlabs.com/schemas/plugin-extension/2.0.0",
+      "displayName": "DeepSeek Harness",
+      "icon": "assets/icon.png",
+      "localProviders": [
+        {
+          "id": "deepseek-harness",
+          "provider": "deepseek-harness",
+          "protocol": "plugin-provider/1",
+          "transport": "stdio",
+          "entrypoint": {
+            "path": "bin/liyanlabs-plugin-deepseek-harness",
+            "args": [],
+            "workingDirectory": "."
+          },
+          "connectionModes": ["none"],
+          "lifecycle": {
+            "mode": "persistent",
+            "idleTimeoutSeconds": 900
+          },
+          "toolCatalog": "tools.json"
+        }
+      ],
+      "clientModules": [
+        {
+          "id": "deepseek-harness",
+          "platform": "web",
+          "entry": "client/dist/web.js",
+          "files": ["client/dist/web.js"],
+          "inject": ["react", "react/jsx-runtime", "@liyanlabs/plugin-ui"],
+          "hasSettingsPage": true
+        },
+        {
+          "id": "deepseek-harness",
+          "platform": "native",
+          "entry": "client/dist/native.js",
+          "files": ["client/dist/native.js"],
+          "inject": ["react", "react/jsx-runtime", "react-native", "@liyanlabs/plugin-ui"],
+          "hasSettingsPage": true
+        }
+      ],
+      "skills": [
+        {
+          "path": "skills/deepseek-harness-setup/SKILL.md",
+          "purpose": "setup"
+        },
+        {
+          "path": "skills/deepseek-harness-usage/SKILL.md",
+          "purpose": "usage"
+        }
+      ]
+    }
+  }
+}
