@@ -1,15 +1,18 @@
-import { useState, type ReactNode } from "react";
+import { memo, useState, type ReactNode } from "react";
 import type { ThreadItemDTO } from "../shared/contract";
+import {
+  formatStructuredDetail,
+  formatToolCallSummary,
+  formatTraceGroupSummary,
+  singleLinePreview,
+  summarizeTraceGroupCounts,
+} from "../shared/traceGroup";
 import type { DeepSeekHarnessLabels } from "../shared/translations";
+import { MarkdownText } from "./MarkdownText";
 
 interface TurnItemViewProps {
   item: ThreadItemDTO;
   copy: DeepSeekHarnessLabels;
-}
-
-function singleLinePreview(text: string | undefined): string {
-  if (!text) return "";
-  return text.replace(/\s+/g, " ").trim();
 }
 
 function TraceDisclosure({
@@ -74,7 +77,65 @@ function TraceDisclosure({
   );
 }
 
-export function TurnItemView({ item, copy }: TurnItemViewProps) {
+export const TraceGroupView = memo(function TraceGroupView({
+  items,
+  copy,
+}: {
+  items: readonly ThreadItemDTO[];
+  copy: DeepSeekHarnessLabels;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const counts = summarizeTraceGroupCounts(items);
+  const summary = formatTraceGroupSummary(items, {
+    tools: copy.traceGroupTools,
+    thoughts: copy.traceGroupThoughts,
+  });
+  const badgeTone: "ok" | "error" | "busy" | undefined =
+    counts.errors > 0 ? "error" : counts.running > 0 ? "busy" : undefined;
+  const badge =
+    counts.errors > 0 ? "✕" : counts.running > 0 ? "…" : undefined;
+
+  return (
+    <div className="dsh-plugin-trace-group">
+      <button
+        type="button"
+        className="dsh-plugin-trace-trigger"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((current) => !current)}
+      >
+        <span className="dsh-plugin-trace-chev" aria-hidden>
+          ▸
+        </span>
+        <span className="dsh-plugin-trace-kind">
+          {items.length} {copy.traceGroupSteps}
+        </span>
+        {summary ? (
+          <span className="dsh-plugin-trace-summary">{summary}</span>
+        ) : null}
+        {badge ? (
+          <span
+            className="dsh-plugin-trace-exit dsh-plugin-mono"
+            data-tone={badgeTone}
+          >
+            {badge}
+          </span>
+        ) : null}
+      </button>
+      {expanded ? (
+        <div className="dsh-plugin-trace-group-list">
+          {items.map((item) => (
+            <TurnItemView key={item.id} item={item} copy={copy} />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+});
+
+export const TurnItemView = memo(function TurnItemView({
+  item,
+  copy,
+}: TurnItemViewProps) {
   if (item.type === "user_message") {
     return (
       <div className="dsh-plugin-bubble-user" data-role="user">
@@ -86,7 +147,7 @@ export function TurnItemView({ item, copy }: TurnItemViewProps) {
   if (item.type === "agent_message") {
     return (
       <div className="dsh-plugin-prose" data-role="assistant">
-        {item.text ?? ""}
+        <MarkdownText text={item.text ?? ""} />
       </div>
     );
   }
@@ -98,7 +159,11 @@ export function TurnItemView({ item, copy }: TurnItemViewProps) {
         kind={copy.reasoningTitle}
         summary={singleLinePreview(body)}
       >
-        {body ? <pre className="dsh-plugin-codeblock">{body}</pre> : undefined}
+        {body ? (
+          <div className="dsh-plugin-trace-md">
+            <MarkdownText text={body} />
+          </div>
+        ) : undefined}
       </TraceDisclosure>
     );
   }
@@ -125,12 +190,14 @@ export function TurnItemView({ item, copy }: TurnItemViewProps) {
         : badgeTone === "ok"
           ? "✓"
           : item.status;
-    const hasDetails = Boolean(item.arguments || item.output);
+    const formattedArgs = formatStructuredDetail(item.arguments);
+    const formattedOut = formatStructuredDetail(item.output);
+    const hasDetails = Boolean(formattedArgs || formattedOut);
 
     return (
       <TraceDisclosure
         kind={copy.toolCallTitle}
-        summary={item.toolName || item.callId}
+        summary={formatToolCallSummary(item)}
         monoSummary
         badge={badge}
         badgeTone={badgeTone}
@@ -138,14 +205,14 @@ export function TurnItemView({ item, copy }: TurnItemViewProps) {
       >
         {hasDetails ? (
           <>
-            {item.arguments ? (
+            {formattedArgs ? (
               <pre className="dsh-plugin-codeblock dsh-plugin-mono">
-                {item.arguments}
+                {formattedArgs}
               </pre>
             ) : null}
-            {item.output ? (
+            {formattedOut ? (
               <pre className="dsh-plugin-codeblock dsh-plugin-mono">
-                {item.output}
+                {formattedOut}
               </pre>
             ) : null}
           </>
@@ -160,4 +227,4 @@ export function TurnItemView({ item, copy }: TurnItemViewProps) {
       {item.text ?? ""}
     </div>
   );
-}
+});

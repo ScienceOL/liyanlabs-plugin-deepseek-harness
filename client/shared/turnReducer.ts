@@ -302,7 +302,11 @@ export function applyPollEvents(
         updatedAt: Date.now(),
       },
       turns,
-      totalTurns: Math.max(current.totalTurns, turns.length),
+      totalTurns: Math.max(
+        current.totalTurns,
+        turns.length > 0 ? turns[turns.length - 1]!.index + 1 : 0,
+        turns.length,
+      ),
       activeTurn,
       pendingApprovals,
       writerHeld,
@@ -408,7 +412,11 @@ export function appendOptimisticTurn(
         updatedAt: nowMs,
       },
       turns,
-      totalTurns: Math.max(current.totalTurns, turns.length),
+      totalTurns: Math.max(
+        current.totalTurns,
+        existingIndex === -1 ? nextIndex + 1 : current.totalTurns,
+        turns.length,
+      ),
       activeTurn: {
         turnId: input.turnId,
         state: "running",

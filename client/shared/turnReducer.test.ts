@@ -184,4 +184,46 @@ describe("applyPollEvents", () => {
     expect(optimistic.permissionPreset).toBe("auto-edit");
     expect(optimistic.turns[0]?.items[0]?.text).toBe("Build widget");
   });
+
+  it("preserves paginated totalTurns when appending optimistic turns", () => {
+    const paginated: ThreadReadDTO = {
+      homeId: "default",
+      thread: {
+        id: "sess-paged",
+        title: "Paged",
+        preview: "",
+        cwd: "/repo",
+        createdAt: 1,
+        updatedAt: 2,
+        archived: false,
+        pinned: false,
+        tokensUsed: 0,
+        status: "idle",
+        writerHeld: false,
+      },
+      turns: [
+        {
+          id: "turn-25",
+          index: 24,
+          turnNumber: 25,
+          status: "completed",
+          items: [{ id: "u-25", type: "user_message", text: "Turn 25" }],
+        },
+      ],
+      totalTurns: 25,
+      hasMore: true,
+      pendingApprovals: [],
+      writerHeld: false,
+    };
+
+    const optimistic = appendOptimisticTurn(paginated, {
+      homeId: "default",
+      threadId: "sess-paged",
+      turnId: "turn-26",
+      cursor: 10,
+      prompt: "Follow up",
+    });
+    expect(optimistic.turns[optimistic.turns.length - 1]?.index).toBe(25);
+    expect(optimistic.totalTurns).toBe(26);
+  });
 });

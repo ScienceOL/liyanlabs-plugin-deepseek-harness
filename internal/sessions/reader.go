@@ -13,7 +13,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 
 	"github.com/klauspost/compress/zstd"
 )
@@ -135,200 +134,6 @@ type SessionDetail struct {
 	Turns      []Turn
 	TotalTurns int
 	HasMore    bool
-}
-
-type cachedFileEntry struct {
-	modTimeNano int64
-	sizeBytes   int64
-	parsed      *ParsedSession
-}
-
-type Store struct {
-	mu    sync.RWMutex
-	cache map[string]cachedFileEntry
-}
-
-func NewStore() *Store {
-	return &Store{
-		cache: map[string]cachedFileEntry{},
-	}
-}
-
-func (store *Store) ScanAll(homePath string) ([]*ParsedSession, WorkspaceIndex) {
-	workspaceIndex := ReadWorkspaceIndex(homePath)
-	logFiles := discoverSessionLogFiles(homePath)
-	results := make([]*ParsedSession, 0, len(logFiles))
-	seenIDs := map[string]bool{}
-
-	for _, filePath := range logFiles {
-		parsed, err := store.loadCached(filePath)
-		if err != nil || parsed == nil || parsed.Summary.ID == "" {
-			continue
-		}
-		if seenIDs[parsed.Summary.ID] {
-			continue
-		}
-		seenIDs[parsed.Summary.ID] = true
-		results = append(results, parsed)
-	}
-	return results, workspaceIndex
-}
-
-func (store *Store) ListSessions(homePath string, filter ListFilter) (ListResult, error) {
-	allParsed, workspaceIndex := store.ScanAll(homePath)
-	filtered := make([]SessionSummary, 0, len(allParsed))
-	normalizedCwd := normalizePathCompare(filter.Cwd)
-	searchNeedle := strings.ToLower(strings.TrimSpace(filter.Search))
-
-	for _, parsed := range allParsed {
-		if isSubagentSession(parsed.Summary) {
-			continue
-		}
-		summary := mergeWorkspaceMetadata(parsed.Summary, workspaceIndex)
-		if summary.Archived != filter.Archived {
-			continue
-		}
-		if normalizedCwd != "" && normalizePathCompare(summary.Cwd) != normalizedCwd {
-			continue
-		}
-		if searchNeedle != "" && !matchesSearch(summary, searchNeedle) {
-			continue
-		}
-		filtered = append(filtered, summary)
-	}
-
-	sort.Slice(filtered, func(leftIdx int, rightIdx int) bool {
-		left := filtered[leftIdx]
-		right := filtered[rightIdx]
-		if left.Pinned != right.Pinned {
-			return left.Pinned
-		}
-		if left.Pinned && right.Pinned {
-			leftRank, leftOK := workspaceIndex.PinnedOrder[left.ID]
-			rightRank, rightOK := workspaceIndex.PinnedOrder[right.ID]
-			if leftOK && rightOK && leftRank != rightRank {
-				return leftRank < rightRank
-			}
-		}
-		if left.UpdatedAt != right.UpdatedAt {
-			return left.UpdatedAt > right.UpdatedAt
-		}
-		return left.ID < right.ID
-	})
-
-	limit := filter.Limit
-	if limit <= 0 {
-		limit = 30
-	}
-	if limit > 100 {
-		limit = 100
-	}
-	offset := parseOffsetCursor(filter.Cursor)
-	total := len(filtered)
-	if offset > total {
-		offset = total
-	}
-	end := offset + limit
-	if end > total {
-		end = total
-	}
-	page := make([]SessionSummary, end-offset)
-	copy(page, filtered[offset:end])
-
-	nextCursor := ""
-	if end < total {
-		nextCursor = "offset:" + strconv.Itoa(end)
-	}
-	workspaces := make([]WorkspaceRecord, len(workspaceIndex.Workspaces))
-	copy(workspaces, workspaceIndex.Workspaces)
-
-	return ListResult{
-		Sessions:   page,
-		Workspaces: workspaces,
-		NextCursor: nextCursor,
-		Total:      total,
-	}, nil
-}
-
-func (store *Store) ReadSession(homePath string, sessionID string, turnOffset int, limit int) (SessionDetail, error) {
-	targetID := strings.TrimSpace(sessionID)
-	if targetID == "" {
-		return SessionDetail{}, ErrSessionNotFound
-	}
-	allParsed, workspaceIndex := store.ScanAll(homePath)
-	var matched *ParsedSession
-	for _, parsed := range allParsed {
-		if parsed.Summary.ID == targetID {
-			matched = parsed
-			break
-		}
-	}
-	if matched == nil {
-		return SessionDetail{}, ErrSessionNotFound
-	}
-	summary := mergeWorkspaceMetadata(matched.Summary, workspaceIndex)
-	totalTurns := len(matched.Turns)
-	if turnOffset < 0 {
-		turnOffset = 0
-	}
-	if limit <= 0 {
-		limit = 50
-	}
-	if limit > 100 {
-		limit = 100
-	}
-	end := totalTurns - turnOffset
-	if end < 0 {
-		end = 0
-	}
-	start := end - limit
-	if start < 0 {
-		start = 0
-	}
-	turns := cloneTurns(matched.Turns[start:end])
-	return SessionDetail{
-		Summary:    summary,
-		Turns:      turns,
-		TotalTurns: totalTurns,
-		HasMore:    start > 0,
-	}, nil
-}
-
-func (store *Store) LookupSummary(homePath string, sessionID string) (SessionSummary, error) {
-	detail, err := store.ReadSession(homePath, sessionID, 0, 1)
-	if err != nil {
-		return SessionSummary{}, err
-	}
-	return detail.Summary, nil
-}
-
-func (store *Store) loadCached(filePath string) (*ParsedSession, error) {
-	info, err := os.Stat(filePath)
-	if err != nil || info.IsDir() {
-		return nil, err
-	}
-	modNano := info.ModTime().UnixNano()
-	sizeBytes := info.Size()
-
-	store.mu.RLock()
-	cached, exists := store.cache[filePath]
-	store.mu.RUnlock()
-	if exists && cached.modTimeNano == modNano && cached.sizeBytes == sizeBytes {
-		return cached.parsed, nil
-	}
-
-	parsed, parseErr := ParseSessionFile(filePath, info.ModTime().UnixMilli())
-	if parseErr != nil {
-		return nil, parseErr
-	}
-	store.mu.Lock()
-	store.cache[filePath] = cachedFileEntry{
-		modTimeNano: modNano,
-		sizeBytes:   sizeBytes,
-		parsed:      parsed,
-	}
-	store.mu.Unlock()
-	return parsed, nil
 }
 
 func discoverSessionLogFiles(homePath string) []string {
@@ -518,6 +323,42 @@ type approvalDecidedDataDoc struct {
 	Outcome string `json:"outcome"`
 }
 
+func peekSessionHeaderID(filePath string) (string, error) {
+	file, err := os.Open(filePath)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+
+	var stream io.Reader = file
+	if strings.HasSuffix(strings.ToLower(filePath), ".zstd") {
+		decoder, zstdErr := zstd.NewReader(file)
+		if zstdErr != nil {
+			return "", zstdErr
+		}
+		defer decoder.Close()
+		stream = decoder
+	}
+
+	reader := bufio.NewReaderSize(stream, 16*1024)
+	headerRaw, headerErr := readNextLine(reader)
+	if len(headerRaw) == 0 {
+		if headerErr != nil {
+			return "", headerErr
+		}
+		return "", errors.New("empty session file")
+	}
+	var header headerLineDoc
+	if err := json.Unmarshal(headerRaw, &header); err != nil {
+		return "", err
+	}
+	id := strings.TrimSpace(header.ID)
+	if id == "" {
+		id = filepath.Base(filepath.Dir(filePath))
+	}
+	return id, nil
+}
+
 func ParseSessionFile(filePath string, fallbackModTimeMs int64) (*ParsedSession, error) {
 	file, err := os.Open(filePath)
 	if err != nil {
@@ -581,6 +422,12 @@ func ParseSessionFile(filePath string, fallbackModTimeMs int64) (*ParsedSession,
 	explicitTitle := ""
 	firstUserText := ""
 	lastAssistantText := ""
+	type toolCallLoc struct {
+		turnIdx int
+		itemIdx int
+	}
+	turnByNum := map[int]int{}
+	toolCallByID := map[string]toolCallLoc{}
 	approvalIndex := map[string]int{}
 	syntheticTurnNum := 0
 	syntheticItemSeq := 0
@@ -592,57 +439,59 @@ func ParseSessionFile(filePath string, fallbackModTimeMs int64) (*ParsedSession,
 
 	ensureTurn := func(turnNum int, timestamp int64) *Turn {
 		if turnNum > 0 {
-			for idx := len(parsed.Turns) - 1; idx >= 0; idx-- {
-				if parsed.Turns[idx].TurnNumber == turnNum {
-					return &parsed.Turns[idx]
-				}
+			if idx, exists := turnByNum[turnNum]; exists {
+				return &parsed.Turns[idx]
 			}
+			idx := len(parsed.Turns)
 			turn := Turn{
 				ID:         fmt.Sprintf("turn-%d", turnNum),
-				Index:      len(parsed.Turns),
+				Index:      idx,
 				TurnNumber: turnNum,
 				Status:     "completed",
 				StartedAt:  timestamp,
 				Items:      []Item{},
 			}
 			parsed.Turns = append(parsed.Turns, turn)
-			return &parsed.Turns[len(parsed.Turns)-1]
+			turnByNum[turnNum] = idx
+			return &parsed.Turns[idx]
 		}
 		if len(parsed.Turns) > 0 {
 			return &parsed.Turns[len(parsed.Turns)-1]
 		}
 		syntheticTurnNum++
+		idx := len(parsed.Turns)
 		turn := Turn{
 			ID:         fmt.Sprintf("turn-%d", syntheticTurnNum),
-			Index:      len(parsed.Turns),
+			Index:      idx,
 			TurnNumber: syntheticTurnNum,
 			Status:     "completed",
 			StartedAt:  timestamp,
 			Items:      []Item{},
 		}
 		parsed.Turns = append(parsed.Turns, turn)
-		return &parsed.Turns[len(parsed.Turns)-1]
+		turnByNum[syntheticTurnNum] = idx
+		return &parsed.Turns[idx]
 	}
 
 	upsertToolCall := func(turn *Turn, callID string, toolName string, rawArgs json.RawMessage) *Item {
 		argsText := stringifyToolArguments(rawArgs)
 		if callID != "" {
-			for idx := range turn.Items {
-				if turn.Items[idx].Type == "tool_call" && turn.Items[idx].CallID == callID {
-					if turn.Items[idx].ToolName == "" && toolName != "" {
-						turn.Items[idx].ToolName = toolName
-					}
-					if turn.Items[idx].Arguments == "" && argsText != "" {
-						turn.Items[idx].Arguments = argsText
-					}
-					return &turn.Items[idx]
+			if loc, exists := toolCallByID[callID]; exists && loc.turnIdx == turn.Index {
+				existing := &turn.Items[loc.itemIdx]
+				if existing.ToolName == "" && toolName != "" {
+					existing.ToolName = toolName
 				}
+				if existing.Arguments == "" && argsText != "" {
+					existing.Arguments = argsText
+				}
+				return existing
 			}
 		}
 		itemID := callID
 		if itemID == "" {
 			itemID = nextItemID("tool")
 		}
+		itemIdx := len(turn.Items)
 		turn.Items = append(turn.Items, Item{
 			ID:        itemID,
 			Type:      "tool_call",
@@ -651,20 +500,18 @@ func ParseSessionFile(filePath string, fallbackModTimeMs int64) (*ParsedSession,
 			Arguments: argsText,
 			Status:    "running",
 		})
-		return &turn.Items[len(turn.Items)-1]
+		if callID != "" {
+			toolCallByID[callID] = toolCallLoc{turnIdx: turn.Index, itemIdx: itemIdx}
+		}
+		return &turn.Items[itemIdx]
 	}
 
 	findToolCallAcrossTurns := func(callID string) *Item {
 		if callID == "" {
 			return nil
 		}
-		for turnIdx := len(parsed.Turns) - 1; turnIdx >= 0; turnIdx-- {
-			for itemIdx := len(parsed.Turns[turnIdx].Items) - 1; itemIdx >= 0; itemIdx-- {
-				if parsed.Turns[turnIdx].Items[itemIdx].Type == "tool_call" &&
-					parsed.Turns[turnIdx].Items[itemIdx].CallID == callID {
-					return &parsed.Turns[turnIdx].Items[itemIdx]
-				}
-			}
+		if loc, exists := toolCallByID[callID]; exists {
+			return &parsed.Turns[loc.turnIdx].Items[loc.itemIdx]
 		}
 		return nil
 	}
@@ -780,23 +627,23 @@ func ParseSessionFile(filePath string, fallbackModTimeMs int64) (*ParsedSession,
 						for blockIdx, block := range payload.Message.Content {
 							switch block.Type {
 							case "reasoning":
-								if block.Text != "" {
+								if trimmed := strings.TrimSpace(block.Text); trimmed != "" {
 									turn.Items = append(turn.Items, Item{
 										ID:     fmt.Sprintf("%s-reasoning-%d", msgID, blockIdx),
 										Type:   "reasoning",
-										Text:   block.Text,
+										Text:   trimmed,
 										Status: "completed",
 									})
 								}
 							case "text":
-								if block.Text != "" {
+								if trimmed := strings.TrimSpace(block.Text); trimmed != "" {
 									turn.Items = append(turn.Items, Item{
 										ID:     fmt.Sprintf("%s-text-%d", msgID, blockIdx),
 										Type:   "agent_message",
-										Text:   block.Text,
+										Text:   trimmed,
 										Status: "completed",
 									})
-									lastAssistantText = block.Text
+									lastAssistantText = trimmed
 								}
 							case "tool-call", "tool_call":
 								upsertToolCall(turn, strings.TrimSpace(block.ID), strings.TrimSpace(block.Name), block.Arguments)
@@ -938,8 +785,8 @@ func renderUserContent(blocks []contentBlockDoc) string {
 	for _, block := range blocks {
 		switch block.Type {
 		case "text":
-			if trimmed := strings.TrimSpace(block.Text); trimmed != "" {
-				parts = append(parts, block.Text)
+			if trimmed := stripSystemReminderBlocks(block.Text); trimmed != "" {
+				parts = append(parts, trimmed)
 			}
 		case "image":
 			label := strings.TrimSpace(block.Name)
@@ -1146,4 +993,33 @@ func cloneTurns(source []Turn) []Turn {
 		cloned[idx] = copyTurn
 	}
 	return cloned
+}
+
+func stripSystemReminderBlocks(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return ""
+	}
+	const openTag = "<system-reminder>"
+	const closeTag = "</system-reminder>"
+	if !strings.Contains(trimmed, openTag) {
+		return trimmed
+	}
+	var out strings.Builder
+	rest := trimmed
+	for {
+		start := strings.Index(rest, openTag)
+		if start < 0 {
+			out.WriteString(rest)
+			break
+		}
+		out.WriteString(rest[:start])
+		afterOpen := rest[start+len(openTag):]
+		end := strings.Index(afterOpen, closeTag)
+		if end < 0 {
+			break
+		}
+		rest = afterOpen[end+len(closeTag):]
+	}
+	return strings.TrimSpace(out.String())
 }

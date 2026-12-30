@@ -122,7 +122,7 @@ export const styles = `
 .dsh-plugin-turn{display:flex;flex-direction:column;gap:10px}
 .dsh-plugin-turn-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--dsh-muted)}
 .dsh-plugin-bubble-user{align-self:flex-end;max-width:82%;background:var(--dsh-surface-subtle);border:1px solid var(--dsh-border);border-radius:16px 16px 4px 16px;padding:10px 14px;font-size:13.5px;line-height:1.62;color:var(--dsh-fg);white-space:pre-wrap;overflow-wrap:anywhere}
-.dsh-plugin-prose{font-size:14px;line-height:1.72;color:var(--dsh-fg);white-space:pre-wrap;overflow-wrap:anywhere}
+.dsh-plugin-prose{font-size:14px;line-height:1.72;color:var(--dsh-fg);overflow-wrap:anywhere;min-width:0}
 .dsh-plugin-trace{display:flex;flex-direction:column}
 .dsh-plugin-trace-trigger{appearance:none;border:0;background:transparent;display:flex;align-items:center;gap:8px;padding:4px 8px;margin:0 -8px;border-radius:7px;font-size:12.5px;color:var(--dsh-muted);text-align:left;cursor:pointer;width:calc(100% + 16px);transition:background-color 120ms ease,color 120ms ease}
 .dsh-plugin-trace-trigger:hover{background:var(--dsh-hover);color:var(--dsh-fg-secondary)}
@@ -198,6 +198,36 @@ export const styles = `
 .dsh-plugin-settings-home-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .dsh-plugin-settings-home-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px}
 .dsh-plugin-thread-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--dsh-muted)}
+.dsh-plugin-trace-group{display:flex;flex-direction:column}
+.dsh-plugin-trace-group-list{margin:4px 0 4px 12px;padding-left:10px;border-left:1px solid var(--dsh-border-strong);display:flex;flex-direction:column;gap:2px}
+.dsh-plugin-trace-md{padding:6px 10px;border-left:2px solid var(--dsh-border-strong);color:var(--dsh-fg-secondary);font-size:12.5px;line-height:1.6}
+.dsh-plugin-md{display:flex;flex-direction:column;gap:8px;min-width:0}
+.dsh-plugin-md-p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.dsh-plugin-md-h{font-weight:600;line-height:1.35;color:var(--dsh-fg);margin-top:4px}
+.dsh-plugin-md-h1{font-size:18px}
+.dsh-plugin-md-h2{font-size:16px}
+.dsh-plugin-md-h3{font-size:14.5px}
+.dsh-plugin-md-h4,.dsh-plugin-md-h5,.dsh-plugin-md-h6{font-size:13.5px}
+.dsh-plugin-md-list{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.dsh-plugin-md-list-ul{list-style:disc}
+.dsh-plugin-md-list-ol{list-style:decimal}
+.dsh-plugin-md-strong{font-weight:600}
+.dsh-plugin-md-em{font-style:italic}
+.dsh-plugin-md-strike{text-decoration:line-through;opacity:0.75}
+.dsh-plugin-md-li{overflow-wrap:anywhere}
+.dsh-plugin-md-quote{margin:0;padding:4px 12px;border-left:3px solid var(--dsh-border-strong);color:var(--dsh-fg-secondary);background:var(--dsh-card);border-radius:0 6px 6px 0}
+.dsh-plugin-md-hr{border:0;border-top:1px solid var(--dsh-border-strong);margin:4px 0}
+.dsh-plugin-md-code-block{border:1px solid var(--dsh-border);border-radius:10px;background:var(--dsh-card);overflow:hidden}
+.dsh-plugin-md-code-lang{padding:4px 12px;font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--dsh-muted);border-bottom:1px solid var(--dsh-border);background:var(--dsh-surface-subtle)}
+.dsh-plugin-md-pre{margin:0;padding:10px 12px;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.55;color:var(--dsh-fg)}
+.dsh-plugin-md-code-inline{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.9em;padding:1px 5px;border-radius:5px;background:var(--dsh-surface-subtle);border:1px solid var(--dsh-border);color:var(--dsh-fg)}
+.dsh-plugin-md-link{color:var(--dsh-accent);text-decoration:none}
+.dsh-plugin-md-link:hover{text-decoration:underline}
+.dsh-plugin-md-table-wrap{overflow-x:auto;border:1px solid var(--dsh-border);border-radius:8px}
+.dsh-plugin-md-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.dsh-plugin-md-table th,.dsh-plugin-md-table td{padding:6px 10px;border-bottom:1px solid var(--dsh-border);text-align:left;vertical-align:top}
+.dsh-plugin-md-table th{background:var(--dsh-surface-subtle);font-weight:600;color:var(--dsh-fg)}
+.dsh-plugin-md-table tr:last-child td{border-bottom:0}
 @container(max-width:560px){
   .dsh-plugin-topbar{padding:0 12px}
   .dsh-plugin-hub{padding:16px 12px 36px}

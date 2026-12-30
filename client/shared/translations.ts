@@ -28,6 +28,7 @@ export interface DeepSeekHarnessLabels {
   untitledThread: string;
   loadMore: string;
   loadEarlier: string;
+  loadEarlierCount: (remaining: number) => string;
   moreActions: string;
   rename: string;
   renamePlaceholder: string;
@@ -94,6 +95,9 @@ export interface DeepSeekHarnessLabels {
   writerHeldBanner: string;
   reasoningTitle: string;
   toolCallTitle: string;
+  traceGroupSteps: string;
+  traceGroupTools: string;
+  traceGroupThoughts: string;
   errorTitle: string;
   approvalRequired: string;
   approvalToolTitle: string;
@@ -153,6 +157,7 @@ const enLabels: DeepSeekHarnessLabels = {
   untitledThread: "Untitled session",
   loadMore: "Load more",
   loadEarlier: "Load earlier turns",
+  loadEarlierCount: (remaining) => `Load earlier turns (${remaining} earlier)`,
   moreActions: "Session actions",
   rename: "Rename",
   renamePlaceholder: "New session title",
@@ -220,6 +225,9 @@ const enLabels: DeepSeekHarnessLabels = {
     "This session is currently active in another DeepSeek Harness process and is read-only here.",
   reasoningTitle: "Reasoning",
   toolCallTitle: "Tool",
+  traceGroupSteps: "steps",
+  traceGroupTools: "tools",
+  traceGroupThoughts: "thoughts",
   errorTitle: "Error",
   approvalRequired: "Input required",
   approvalToolTitle: "Tool approval",
@@ -282,6 +290,7 @@ const zhLabels: DeepSeekHarnessLabels = {
   untitledThread: "未命名会话",
   loadMore: "加载更多",
   loadEarlier: "加载更早轮次",
+  loadEarlierCount: (remaining) => `加载更早轮次（还有 ${remaining} 轮）`,
   moreActions: "会话操作",
   rename: "重命名",
   renamePlaceholder: "输入新会话标题",
@@ -349,6 +358,9 @@ const zhLabels: DeepSeekHarnessLabels = {
     "该会话正在另一个 DeepSeek Harness 进程中运行，当前页面处于只读状态。",
   reasoningTitle: "思考过程",
   toolCallTitle: "工具",
+  traceGroupSteps: "个步骤",
+  traceGroupTools: "次工具",
+  traceGroupThoughts: "次思考",
   errorTitle: "错误",
   approvalRequired: "需要确认",
   approvalToolTitle: "工具审批",
@@ -410,6 +422,7 @@ const jaLabels: DeepSeekHarnessLabels = {
   untitledThread: "無題のセッション",
   loadMore: "さらに読み込む",
   loadEarlier: "以前のターンを読み込む",
+  loadEarlierCount: (remaining) => `以前のターンを読み込む（残り ${remaining} 件）`,
   moreActions: "セッション操作",
   rename: "名前変更",
   renamePlaceholder: "新しいセッション名",
@@ -477,6 +490,9 @@ const jaLabels: DeepSeekHarnessLabels = {
     "このセッションは別の DeepSeek Harness プロセスで使用中のため、ここでは読み取り専用です。",
   reasoningTitle: "推論",
   toolCallTitle: "ツール",
+  traceGroupSteps: "ステップ",
+  traceGroupTools: "ツール",
+  traceGroupThoughts: "思考",
   errorTitle: "エラー",
   approvalRequired: "確認が必要",
   approvalToolTitle: "ツール承認",

@@ -1013,17 +1013,17 @@ describe("DeepSeekHarnessWorkspaceView", () => {
       expect(screen.getByText("Turn 10 user prompt")).toBeTruthy();
       expect(screen.queryByText("Turn 0 user prompt")).toBeNull();
       expect(
-        screen.getByRole("button", { name: "Load earlier turns" }),
+        screen.getByRole("button", { name: /Load earlier turns/ }),
       ).toBeTruthy();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Load earlier turns" }));
+    fireEvent.click(screen.getByRole("button", { name: /Load earlier turns/ }));
     await waitFor(() => {
       expect(screen.getByText("Turn 0 user prompt")).toBeTruthy();
       expect(screen.getByText("Turn 9 assistant answer")).toBeTruthy();
       expect(screen.getByText("Turn 29 assistant answer")).toBeTruthy();
       expect(
-        screen.queryByRole("button", { name: "Load earlier turns" }),
+        screen.queryByRole("button", { name: /Load earlier turns/ }),
       ).toBeNull();
     });
 

@@ -236,8 +236,8 @@ export function useDeepSeekHarnessConversation({
         return {
           ...current,
           turns: mergedTurns,
-          totalTurns: Math.max(current.totalTurns, older.totalTurns),
-          hasMore: older.hasMore && nextEarliestIndex > 0,
+          totalTurns: Math.max(current.totalTurns, older.totalTurns, mergedTurns.length),
+          hasMore: prepended.length > 0 && nextEarliestIndex > 0,
         };
       });
     } catch (caught) {

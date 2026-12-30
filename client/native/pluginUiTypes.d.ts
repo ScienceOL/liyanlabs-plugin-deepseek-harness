@@ -29,6 +29,7 @@ export interface TextProps {
   numberOfLines?: number;
   selectable?: boolean;
   accessibilityRole?: string;
+  onPress?: () => void;
 }
 
 export function Text(props: TextProps): ReactNode;
