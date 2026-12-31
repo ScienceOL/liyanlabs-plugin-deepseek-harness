@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "com.liyanlabs.deepseek-harness",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "DeepSeek Harness workbench for local conversation history, interactive task execution, approvals, permission presets, and DeepSeek account & token usage tracking.",
   "author": {
     "name": "LiyanLabs"

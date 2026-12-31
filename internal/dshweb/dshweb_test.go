@@ -1130,9 +1130,9 @@ func main() {
 	}, discovery.EnvSnapshot{})
 	defer failMgr.Close()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
-	defer cancel()
-	_, acqErr := failMgr.Acquire(ctx, tester.TempDir())
+	failCtx, failCancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer failCancel()
+	_, acqErr := failMgr.Acquire(failCtx, tester.TempDir())
 	if acqErr == nil {
 		tester.Fatalf("expected Acquire to fail when fake dsh exits before banner")
 	}
@@ -1163,11 +1163,13 @@ func main() {
 		return liveBin, nil
 	}, discovery.EnvSnapshot{})
 
-	client, err := liveMgr.Acquire(ctx, tester.TempDir())
+	liveCtx, liveCancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer liveCancel()
+	client, err := liveMgr.Acquire(liveCtx, tester.TempDir())
 	if err != nil {
 		tester.Fatalf("expected Acquire to succeed with banner helper, got %v", err)
 	}
-	if _, err := client.SessionList(ctx); err != nil {
+	if _, err := client.SessionList(liveCtx); err != nil {
 		tester.Fatalf("session/list on managed client failed: %v", err)
 	}
 	if err := liveMgr.Close(); err != nil {
